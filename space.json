@@ -1,0 +1,8 @@
+{
+  "description": "Restaurant POS with generic setup by default and Indo American Diner setup second: dashboard, table ordering and billing, printable QR per table, kitchen display, tables, loyalty, stock and reports. Menu prices editable in Setup.",
+  "entry": "client/dist/index.html",
+  "name": "Restaurant POS",
+  "platformVersion": 33,
+  "runtime": "typescript",
+  "slug": "restaurant-pos-demo"
+}
