@@ -1,20 +1,30 @@
-// Typed RPC client. Types come straight from `server/src/actions.ts` — no
-// codegen. `createActionClient` returns a proxy that POSTs `{action, args}`
-// to `./actions` and returns the typed response.
-//
-// `import type { Actions }` is type-only by design: the client bundle never
-// pulls in any server runtime (bun:sqlite, file APIs, etc.). With
-// `verbatimModuleSyntax: true`, dropping `type` is a compile error.
-
+// Typed RPC client: POSTs { action, args } to /api/actions and returns
+// the typed response. Types come from server/src/actions.ts (type-only).
 import type { Actions } from "../../server/src/actions";
-import { createActionClient } from "@hatch/space-sdk/client";
 
-export const api = createActionClient<typeof Actions>();
+type Client = {
+  [K in keyof Actions]: Actions[K] extends {
+    handler: (ctx: never, args: infer A) => Promise<infer R>;
+  }
+    ? (args: A) => Promise<R>
+    : never;
+};
 
-// Re-exported for convenience so client code can do
-//
-//     import { api, type ApiResponse } from "./api";
-//     type Article = ApiResponse<typeof api, "listArticles">["articles"][number];
-//
-// They are also available directly from "@hatch/space-sdk/client".
-export type { ApiRequest, ApiResponse } from "@hatch/space-sdk/client";
+export const api = new Proxy({} as Client, {
+  get(_target, action: string) {
+    return async (args: unknown) => {
+      const res = await fetch("/api/actions", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action, args }),
+      });
+      const body = (await res.json().catch(() => null)) as
+        | { result?: unknown; error?: string }
+        | null;
+      if (!res.ok || body?.error) {
+        throw new Error(body?.error || `Request failed (${res.status})`);
+      }
+      return body?.result;
+    };
+  },
+});

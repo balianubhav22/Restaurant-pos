@@ -3,18 +3,23 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import {
 AlertTriangle, Banknote, BarChart3, Bell, Boxes, Check, ChefHat, ChevronRight,
 ClipboardList, Clock, Copy, CreditCard, FileText, Flame, IndianRupee, LayoutGrid,
-Minus, Phone, Play, Plus, QrCode, Receipt, Search, Settings, Smartphone, Sparkles, Store, Candy, CalendarDays, MapPin, Clock3,
-Trash2, TrendingUp, Users, UtensilsCrossed, Wifi, WifiOff, X,
+Minus, Phone, Plus, QrCode, Receipt, Search, Settings, Smartphone, Sparkles, Store, Candy, CalendarDays, MapPin, Clock3,
+Trash2, TrendingUp, Users, UtensilsCrossed, Wifi, WifiOff,
 Gift, Mail, MessageCircle, Send, Download, Upload, Cake, Megaphone, ShieldCheck, Ticket, Home, MoreHorizontal, Printer, Lock,
 } from "lucide-react";
-import { SafeAreaTopScrim } from "@hatch/space-sdk/client";
 import QRCode from "qrcode";
-import dinerBooths from "./assets/diner-booths.jpg";
+import dinerBooths from "./assets/diner-booths.svg";
 import { api } from "./api";
-import { actionFields } from "@hatch/space-sdk/fields" with { type: "macro" };
-import type { Actions } from "../../server/src/actions";
-
-const FIELDS = actionFields<typeof Actions>();
+/* Top safe-area scrim for notched phones. */
+function SafeAreaTopScrim({ backgroundColor }: { backgroundColor: string }) {
+  return (
+    <div
+      aria-hidden
+      style={{ backgroundColor, height: "env(safe-area-inset-top, 0px)" }}
+      className="pointer-events-none fixed inset-x-0 top-0 z-50"
+    />
+  );
+}
 
 /* ---------------- types ---------------- */
 
@@ -1580,7 +1585,7 @@ function QrScreen(p: Shared & { lockedTableId?: string; guestToken?: string; onE
         <MenuPicker ws={ws} cart={cart} lang={lang} />
 
         <div className="sticky bottom-2 mt-4 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 shadow-lg">
-          <input {...FIELDS.placeQrOrder.customer} aria-label={t.name} className={`${inputCls} mb-2`} placeholder={t.name} value={name} onChange={(e) => setName(e.target.value)} />
+          <input name="customer" maxLength={60} aria-label={t.name} className={`${inputCls} mb-2`} placeholder={t.name} value={name} onChange={(e) => setName(e.target.value)} />
           {cart.lines.length === 0 ? (
             <p className="py-1 text-center text-sm text-[var(--dim)]">{t.empty}</p>
           ) : (
@@ -3874,6 +3879,8 @@ export function App() {
     ws, act, toast, go: (t) => { setTab(t); setMoreOpen(false); },
     goLoyalty: (sec) => { setLoyaltySection(sec); setTab("loyalty"); setMoreOpen(false); },
     openReceipt: setReceiptId, openKot: setKotId,
+    focusTable, setFocusTable,
+    refresh,
   };
   const counts = {
     new: ws.orders.filter((o) => o.status === "new").length,

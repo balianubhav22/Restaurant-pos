@@ -1,4 +1,25 @@
-import { defineAction, z, type ActionsModule, type Ctx } from "@hatch/space-sdk";
+import { z } from "zod";
+import type { BunSQLiteDatabase } from "drizzle-orm/bun-sqlite";
+
+/* Standalone action layer: each action declares a zod request/response
+   schema and a handler. server/src/index.ts exposes them over
+   POST /api/actions and supplies the database context. */
+export interface Ctx {
+  db: <T extends Record<string, unknown>>() => BunSQLiteDatabase<T>;
+  viewer: { isOwner: boolean };
+  invalidateQueries: () => void;
+}
+type ActionDef<Req, Res> = {
+  description: string;
+  request: z.ZodType<Req>;
+  response: z.ZodType<Res>;
+  handler: (ctx: Ctx, args: Req) => Promise<Res>;
+};
+function defineAction<Req, Res>(def: ActionDef<Req, Res>): ActionDef<Req, Res> {
+  return def;
+}
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type ActionsModule = Record<string, ActionDef<any, any>>;
 import { eq } from "drizzle-orm";
 import * as schema from "./schema";
 
@@ -230,12 +251,10 @@ async function storeWs(ctx: Ctx, ws: Ws): Promise<number> {
    scans a table QR on the public link gets only getGuestState below —
    menu, their table, their order — and the two guest write actions. */
 function isStaff(ctx: Ctx): boolean {
-  const v = ctx.viewer;
-  const role =
-    v?.source === "peer" ? v.role :
-    v?.source === "local" ? v.onBehalfOf?.role :
-    undefined;
-  return Boolean(v?.isOwner || role === "use" || role === "edit");
+  // Standalone build has no account system: whoever can reach the staff
+  // app is treated as the owner. Put it behind your own login/reverse
+  // proxy before exposing it publicly. Guest QR actions stay token-gated.
+  return ctx.viewer.isOwner;
 }
 function requireStaff(ctx: Ctx): void {
   if (!isStaff(ctx)) {
@@ -676,3 +695,5 @@ export const Actions = {
     },
   }),
 } satisfies ActionsModule;
+
+export type Actions = typeof Actions;
